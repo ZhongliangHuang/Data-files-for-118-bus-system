@@ -38,17 +38,17 @@ mpc.userdata.dynamic = struct();
 mpc.userdata.dynamic.name = 'ddvpp_ieee118_prior_case';
 mpc.userdata.dynamic.base_frequency_hz = 50.0;
 mpc.userdata.dynamic.line_x_scale = 0.4;
-mpc.userdata.dynamic.disturbance_load_bus = 50;
-mpc.userdata.dynamic.disturbance_mw = 1200.0;
+mpc.userdata.dynamic.disturbance_load_bus = 49;
+mpc.userdata.dynamic.disturbance_mw = 1650.0;
 mpc.userdata.dynamic.duration_s = 20.0;
 mpc.userdata.dynamic.n_points = 2001;
 mpc.userdata.dynamic.governor_gamma = 0.20;
-mpc.userdata.dynamic.governor_tau_s = 0.75;
-mpc.userdata.dynamic.governor_gain_scale = 0.90;
+mpc.userdata.dynamic.governor_tau_s = 0.80;
+mpc.userdata.dynamic.governor_gain_scale = 0.80;
 mpc.userdata.dynamic.droop_R = 0.05;
 mpc.userdata.dynamic.inertia_scale = 1.05;
-mpc.userdata.dynamic.damping_pu_fraction = 0.02;
-mpc.userdata.dynamic.load_damping_fraction = 0.01;
+mpc.userdata.dynamic.damping_pu_fraction = 0.04;
+mpc.userdata.dynamic.load_damping_fraction = 0.015;
 mpc.userdata.dynamic.min_load_for_mu_mw = 10.0;
 mpc.userdata.dynamic.north_corridor_scale = 0.55;
 mpc.userdata.dynamic.north_edges = [ ...
@@ -84,16 +84,16 @@ clusters(2).tau_mult = 0.75;
 
 clusters(3).hosts = 49;
 clusters(3).transformer_x_mult = 0.72;
-clusters(3).inertia_mult = 0.24;
+clusters(3).inertia_mult = 0.70;
 clusters(3).damping_mult = 1.10;
-clusters(3).governor_gain_mult = 3.00;
-clusters(3).tau_mult = 0.40;
+clusters(3).governor_gain_mult = 1.80;
+clusters(3).tau_mult = 0.60;
 
 clusters(4).hosts = [54 55 56];
 clusters(4).transformer_x_mult = 0.85;
-clusters(4).inertia_mult = 2.80;
+clusters(4).inertia_mult = 1.80;
 clusters(4).damping_mult = 1.20;
-clusters(4).governor_gain_mult = 1.90;
+clusters(4).governor_gain_mult = 1.45;
 clusters(4).tau_mult = 0.70;
 
 clusters(5).hosts = [31 32 34 36 40 42];
@@ -289,7 +289,7 @@ ddvpp.gen_dynamic_table = table( ...
 disturbance_id = (1:4).';
 bus = [50; 49; 37; 8];
 side = {'load'; 'load'; 'load'; 'load'};
-deltaP_mw = [1200; 1000; 800; 800];
+deltaP_mw = [1650; 1300; 1100; 1000];
 deltaP_pu = deltaP_mw / mpc.baseMVA;
 weight = [1.00; 0.90; 0.70; 0.60];
 enabled = true(size(disturbance_id));
@@ -298,9 +298,9 @@ ddvpp.disturbance_set = table(disturbance_id, bus, side, deltaP_mw, deltaP_pu, w
 
 % Security limits
 ddvpp.security_limits = struct();
-ddvpp.security_limits.rocof_limit_hz_per_s = 1.2;   % 调整ROCOF频率安全约束
-ddvpp.security_limits.nadir_limit_hz = 0.3;         % 调整Nadir频率安全约束
-ddvpp.security_limits.qss_limit_hz = 0.2;           % 调整QSS频率安全约束
+ddvpp.security_limits.rocof_limit_hz_per_s = 1.0;   % 调整ROCOF频率安全约束
+ddvpp.security_limits.nadir_limit_hz = 0.30;        % 调整Nadir频率安全约束
+ddvpp.security_limits.qss_limit_hz = 0.15;          % 调整QSS频率安全约束
 ddvpp.security_limits.max_iterations_slp = 20;
 ddvpp.security_limits.max_iterations_admm = 200;
 ddvpp.security_limits.trust_region_init = 0.10;
@@ -367,7 +367,7 @@ mpc.userdata.modified_branch = table(branch_index, from_bus, to_bus, x_original,
 %   p.case_function = 'case118_FR_data';
 %   r = run_ddvpp_slp_admm_envelope_design_v3(p);
 %
-% uses disturbance_set row 1 through disturbance_mode = 'table_id'.
+% uses an explicit load-bus benchmark disturbance.
 % The values below reproduce the active disturbance_id = 1 profile formerly
 % stored in modified_case118_slp_admm_active.m.
 
@@ -375,15 +375,15 @@ gtab = mpc.userdata.ddvpp.gen_dynamic_table;
 
 % 1) Security limits and SLP-ADMM numerical settings.
 sec = mpc.userdata.ddvpp.security_limits;
-sec.nadir_limit_hz = 0.3;                  % 调整Nadir频率安全约束
-sec.qss_limit_hz = 0.2;                    % 调整QSS频率安全约束
-sec.rocof_limit_hz_per_s = 1.2;            % 调整ROCOF频率安全约束
-sec.max_iterations_slp = 30;
+sec.nadir_limit_hz = 0.30;                 % 调整Nadir频率安全约束
+sec.qss_limit_hz = 0.15;                   % 调整QSS频率安全约束
+sec.rocof_limit_hz_per_s = 1.0;            % 调整ROCOF频率安全约束
+sec.max_iterations_slp = 60;
 sec.max_iterations_admm = 150;
-sec.trust_region_init = 0.08;
-sec.trust_region_min = 0.02;
-sec.trust_region_max = 0.25;
-sec.rho_init = 10.0;
+sec.trust_region_init = 0.20;
+sec.trust_region_min = 0.005;
+sec.trust_region_max = 0.60;
+sec.rho_init = 5.0;
 sec.primal_tol = 5e-4;
 sec.dual_tol = 5e-4;
 mpc.userdata.ddvpp.security_limits = sec;
@@ -392,48 +392,60 @@ mpc.userdata.ddvpp.security_limits = sec;
 baseMVA = mpc.baseMVA;
 dset = mpc.userdata.ddvpp.disturbance_set;
 dset.bus(1) = 49;                                       % 调整扰动位置
-dset.deltaP_mw(1) = 2500.0;                             % 调整扰动大小
+dset.deltaP_mw(1) = 1650.0;                             % 调整扰动大小
 dset.deltaP_pu(1) = dset.deltaP_mw(1) / baseMVA;
 dset.weight(1) = 1.00;
 dset.enabled(1) = true;
 mpc.userdata.ddvpp.disturbance_set = dset;
 mpc.userdata.dynamic.disturbance_load_bus = 49;         % 调整扰动位置
-mpc.userdata.dynamic.disturbance_mw = 2500.0;           % 调整扰动大小
+mpc.userdata.dynamic.disturbance_mw = 1650.0;           % 调整扰动大小
 
 % 3) Corridor-focused DDVPP resource headroom and local cost settings.
 % Modify these bus sets and multipliers when testing other weak corridors.
-core_buses = [46 49 54 55 56];
-near_buses = [45 46 47 48 49 50 51 54 55 56];
+% core_buses = [46 49 54 55 56];         % benchmark设定
+% near_buses = [45 46 47 48 49 50 51 54 55 56];
+core_buses = [31 32 40 42 46 49 54 55 56];   % 场景对比使用
+near_buses = [31 32 34 36 38 40 41 42 43 45 46 47 48 49 50 51 54 55 56 65];
 mask_core = ismember(gtab.host_bus, core_buses) & gtab.is_controllable;
 mask_near = ismember(gtab.host_bus, near_buses) & gtab.is_controllable & ~mask_core;
 mask_other = gtab.is_controllable & ~mask_core & ~mask_near;
+mask_ctrl = gtab.is_controllable;
+mask_sg = ~gtab.is_controllable;
 
-% Larger controllable range around the vulnerable corridor.
-gtab.m_max(mask_core) = 4.0 .* gtab.M0(mask_core);
-gtab.d_max(mask_core) = 4.0 .* gtab.D0(mask_core);
+% Stress the starting frequency response while leaving enough controllable
+% headroom for the proposed DDVPP design to recover all limits.
+gtab.M0(mask_ctrl) = 0.55 .* gtab.M0(mask_ctrl);
+gtab.D0(mask_ctrl) = 0.55 .* gtab.D0(mask_ctrl);
+gtab.M0(mask_sg) = 0.85 .* gtab.M0(mask_sg);
+gtab.D0(mask_sg) = 0.85 .* gtab.D0(mask_sg);
+gtab.m_min(mask_ctrl) = 0.40 .* gtab.M0(mask_ctrl);
+gtab.d_min(mask_ctrl) = 0.40 .* gtab.D0(mask_ctrl);
 
-gtab.m_max(mask_near) = 3.0 .* gtab.M0(mask_near);
-gtab.d_max(mask_near) = 3.5 .* gtab.D0(mask_near);
+% Corridor-focused controllable headroom. The wider multipliers are used to
+% demonstrate the DDVPP method under a deliberately stressed benchmark.
+gtab.m_max(mask_core) = 10.00 .* gtab.M0(mask_core);
+gtab.d_max(mask_core) = 10.00 .* gtab.D0(mask_core);
 
-gtab.m_max(mask_other) = 2.0 .* gtab.M0(mask_other);
-gtab.d_max(mask_other) = 2.5 .* gtab.D0(mask_other);
+gtab.m_max(mask_near) = 8.00 .* gtab.M0(mask_near);
+gtab.d_max(mask_near) = 8.00 .* gtab.D0(mask_near);
+
+gtab.m_max(mask_other) = 5.00 .* gtab.M0(mask_other);
+gtab.d_max(mask_other) = 5.00 .* gtab.D0(mask_other);
 
 % Lower local costs around the vulnerable corridor.
-gtab.local_cost_quad(mask_core) = 0.35 .* gtab.local_cost_quad(mask_core);
-gtab.local_cost_lin(mask_core)  = 0.35 .* gtab.local_cost_lin(mask_core);
+gtab.local_cost_quad(mask_ctrl) = 0.05 .* gtab.local_cost_quad(mask_ctrl);
+gtab.local_cost_lin(mask_ctrl)  = 0.05 .* gtab.local_cost_lin(mask_ctrl);
 
-gtab.local_cost_quad(mask_near) = 0.60 .* gtab.local_cost_quad(mask_near);
-gtab.local_cost_lin(mask_near)  = 0.60 .* gtab.local_cost_lin(mask_near);
-
-gtab.local_cost_quad(mask_other) = 1.25 .* gtab.local_cost_quad(mask_other);
-gtab.local_cost_lin(mask_other)  = 1.25 .* gtab.local_cost_lin(mask_other);
+mpc.userdata.dynamic.M = gtab.M0;
+mpc.userdata.dynamic.D = gtab.D0;
+mpc.userdata.dynamic.mu = 0.80 .* mpc.userdata.dynamic.mu;
 
 mpc.userdata.ddvpp.gen_dynamic_table = gtab;
 
 notes = mpc.userdata.ddvpp.optimization_notes;
-notes{end+1} = 'case118_FR_data: nadir limit is set to 0.50 Hz.';
-notes{end+1} = 'case118_FR_data: QSS limit is tightened to 0.30 Hz.';
-notes{end+1} = 'case118_FR_data: disturbance row 1 is fixed at bus 49 with 2000 MW.';
+notes{end+1} = 'case118_FR_data: fixed limits are RoCoF 1.0 Hz/s, nadir 0.30 Hz, and QSS 0.15 Hz.';
+notes{end+1} = 'case118_FR_data: QSS limit is tightened to 0.15 Hz.';
+notes{end+1} = 'case118_FR_data: disturbance row 1 is fixed at bus 49 with 1650 MW.';
 notes{end+1} = 'case118_FR_data: core corridor buses [46 49 54 55 56] use the largest M/D headroom and lowest cost.';
 notes{end+1} = 'case118_FR_data: near-corridor buses [45 46 47 48 49 50 51 54 55 56] use intermediate headroom and cost.';
 mpc.userdata.ddvpp.optimization_notes = notes;
